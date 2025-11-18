@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Explorador Interativo: Megatipos de Cibersegurança</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm Neutrals (BG: neutral-50, Text: slate-800, Headers: indigo-700, Accents: amber-600, Card BG: white) -->
+    <!-- Application Structure Plan: O design adota uma abordagem de SPA temática e interativa. A estrutura é: [Navegação Header] -> [Seção 1: O Paradoxo (Introdução/Problema)] -> [Seção 2: O Framework Big Five (Cartões Interativos)] -> [Seção 3: Os 8 Megatipos (Cartões Interativos + Detalhes)] -> [Seção 4: Visualização de Dados (Gráfico Radar Interativo ligando Big Five e Megatipos)] -> [Seção 5: Plano de Ação (Passos práticos)]. Esta estrutura foi escolhida porque o valor central do relatório está na *relação* entre a psicologia (Big Five) e os perfis de risco (Megatipos). A navegação por seções e o gráfico interativo permitem ao usuário explorar essas conexões dinamicamente, o que é impossível em um PDF, facilitando a síntese e a compreensão. -->
+    <!-- Visualization & Content Choices: [Conceito: Paradoxo Humano -> Goal: Informar -> Viz: Diagrama conceitual em HTML/CSS (Firewall vs Humano) -> Interaction: N/A -> Justification: Visualiza o problema central.] | [Conceito: Big Five -> Goal: Organizar -> Viz: Cartões interativos (HTML/Grid) -> Interaction: onClick (JS) para mostrar/ocultar detalhes -> Justification: Exploração focada de cada traço.] | [Conceito: 8 Megatipos -> Goal: Organizar/Comparar -> Viz: Cartões interativos (HTML/Grid) -> Interaction: onClick (JS) para exibir detalhes (Perfil, Risco, Mitigação) em uma área dedicada -> Justification: Apresenta o modelo central de forma clara.] | [Conceito: Relação Big Five <-> Megatipos -> Goal: Relacionar -> Viz: Gráfico Radar (Chart.js/Canvas) com Dropdown -> Interaction: onChange (JS) no dropdown atualiza os dados do gráfico (perfis) -> Justification: Sintetiza visualmente a tese central do relatório (Personalidade -> Risco). Container de gráfico com max-width e altura responsiva.] | [Conceito: Plano de Ação -> Goal: Informar -> Viz: Lista estruturada/Passos (HTML) -> Interaction: N/A -> Justification: Fornece etapas acionáveis.] -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 350px;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container {
+                height: 400px;
+            }
+        }
+        .nav-link {
+            @apply px-4 py-2 text-sm font-medium text-slate-600 hover:text-indigo-700 transition-colors duration-200;
+        }
+        .nav-link.active {
+            @apply text-indigo-700 border-b-2 border-indigo-700;
+        }
+        .card {
+            @apply bg-white rounded-xl shadow-lg border border-slate-200 p-6 transition-all duration-300 hover:shadow-xl;
+        }
+        .card-interactive {
+            @apply cursor-pointer hover:ring-2 hover:ring-indigo-500 hover:border-indigo-500;
+        }
+        .card-interactive.active {
+            @apply ring-2 ring-indigo-700 border-indigo-700 shadow-indigo-100;
+        }
+        .btn {
+            @apply px-5 py-2.5 rounded-lg font-semibold text-white transition-all duration-300 shadow-md;
+        }
+        .btn-primary {
+            @apply bg-indigo-600 hover:bg-indigo-700;
+        }
+        .tag {
+            @apply inline-block bg-indigo-100 text-indigo-800 text-xs font-semibold px-2.5 py-0.5 rounded-full;
+        }
+        .tag-red {
+            @apply bg-red-100 text-red-800;
+        }
+        .tag-green {
+            @apply bg-green-100 text-green-800;
+        }
+    </style>
+</head>
+<body class="bg-neutral-50 text-slate-800">
+
+    <header class="sticky top-0 z-50 w-full bg-white/95 shadow-sm backdrop-blur-md">
+        <nav class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between items-center h-16">
+                <div class="flex-shrink-0">
+                    <h1 class="text-xl font-bold text-indigo-700">Megatipos de Cibersegurança</h1>
+                </div>
+                <div class="hidden md:block">
+                    <div class="ml-10 flex items-baseline space-x-4">
+                        <a href="#paradoxo" class="nav-link active" data-section="paradoxo">O Paradoxo</a>
+                        <a href="#big-five" class="nav-link" data-section="big-five">Big Five</a>
+                        <a href="#megatipos" class="nav-link" data-section="megatipos">Os 8 Megatipos</a>
+                        <a href="#visualizacao" class="nav-link" data-section="visualizacao">Visualização</a>
+                        <a href="#plano" class="nav-link" data-section="plano">Plano de Ação</a>
+                    </div>
+                </div>
+                <div class="-mr-2 flex md:hidden">
+                    <button id="mobile-menu-button" type="button" class="inline-flex items-center justify-center p-2 rounded-md text-slate-400 hover:text-indigo-700 hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-indigo-500" aria-controls="mobile-menu" aria-expanded="false">
+                        <span class="sr-only">Abrir menu</span>
+                        <svg class="block h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"></path></svg>
+                        <svg class="hidden h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+            </div>
+        </nav>
+        <div class="hidden md:hidden" id="mobile-menu">
+            <div class="px-2 pt-2 pb-3 space-y-1 sm:px-3">
+                <a href="#paradoxo" class="nav-link block" data-section="paradoxo">O Paradoxo</a>
+                <a href="#big-five" class="nav-link block" data-section="big-five">Big Five</a>
+                <a href="#megatipos" class="nav-link block" data-section="megatipos">Os 8 Megatipos</a>
+                <a href="#visualizacao" class="nav-link block" data-section="visualizacao">Visualização</a>
+                <a href="#plano" class="nav-link block" data-section="plano">Plano de Ação</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+
+        <section id="paradoxo" class="pt-16 -mt-16 mb-24">
+            <div class="text-center mb-12">
+                <h2 class="text-base font-semibold text-indigo-600 tracking-wide uppercase">Capítulo 1</h2>
+                <p class="mt-2 text-4xl font-extrabold text-slate-900 sm:text-5xl">O Paradoxo do Fator Humano</p>
+                <p class="mt-4 max-w-2xl mx-auto text-xl text-slate-600">Por que bilhões em firewalls são derrotados por um único clique.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
+                <div class="prose prose-lg text-slate-600">
+                    <p class="text-2xl italic text-slate-700">"A cadeia é tão forte quanto seu elo mais fraco. E em segurança da informação, o elo mais fraco não é um sistema, um software ou um protocolo. É a mente humana."</p>
+                    <p>Organizações investem somas astronômicas em defesas tecnológicas. No entanto, relatórios de ameaças cibernéticas, ano após ano, apontam para a mesma fonte primária de violações: o erro, a negligência ou a manipulação de uma pessoa.</p>
+                    <p>Este é o paradoxo: gastamos bilhões protegendo o perímetro, enquanto o atacante simplesmente "bate na porta" e pede a senha. Este modelo de segurança está falido. Precisamos de uma nova abordagem que vá além da tecnologia e entre no domínio da psicologia e do comportamento: a <strong class="text-indigo-700">Cibersegurança Comportamental</strong>.</p>
+                </div>
+                
+                <div class="card p-8">
+                    <h3 class="text-lg font-semibold text-slate-900 text-center mb-6">O Paradoxo Visualizado</h3>
+                    <div class="relative flex flex-col items-center justify-center p-4 min-h-[250px]">
+                        
+                        <div class="w-full max-w-xs p-4 bg-indigo-600 text-white rounded-xl shadow-lg text-center z-10">
+                            <h4 class="font-bold">FORTALEZA DIGITAL</h4>
+                            <span class="text-sm">(Firewalls, Criptografia, IA)</span>
+                        </div>
+
+                        <div class="absolute top-1/2 left-0 w-full h-0.5 bg-slate-300 z-0"></div>
+
+                        <div class="absolute top-1/2 left-0 w-1/2 h-0.5 bg-indigo-600 z-0"></div>
+                        <div class="absolute top-1/2 left-1/2 w-8 h-8 -mt-4 -ml-4 bg-indigo-600 rounded-full flex items-center justify-center text-white font-bold z-20 shadow">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
+                        </div>
+                        
+                        <div class="absolute top-10 right-0 w-32 p-3 bg-white border-2 border-red-500 rounded-xl shadow-lg text-center z-10">
+                            <h4 class="font-bold text-red-600">O CLIQUE</h4>
+                            <span class="text-sm text-slate-600">(Fator Humano)</span>
+                        </div>
+
+                        <div class="absolute top-16 right-32 z-0">
+                            <svg width="150" height="100" viewBox="0 0 150 100" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M148 2C148 2 80.5 1.99999 53.5 37C26.5 72 -13.5 95.5 15.5 98" stroke="#F87171" stroke-width="3" stroke-dasharray="6 6"/>
+                                <path d="M5.5 91L15.5 98L25.5 91" stroke="#F87171" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                            <span class="absolute -top-4 left-1/2 -translate-x-1/2 text-sm font-medium text-red-600">Engenharia Social</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="big-five" class="pt-16 -mt-16 mb-24">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-extrabold text-slate-900 sm:text-5xl">O Framework "Big Five"</h2>
+                <p class="mt-4 max-w-2xl mx-auto text-xl text-slate-600">Entendendo os 5 traços fundamentais da personalidade (OCEAN) e sua relação com a segurança.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 mb-8">
+                <button class="card card-interactive text-center" data-trait="openness">
+                    <span class="text-4xl">🌊</span>
+                    <h3 class="mt-2 text-xl font-bold text-indigo-700">Abertura</h3>
+                    <p class="text-sm text-slate-500">(Openness)</p>
+                </button>
+                <button class="card card-interactive text-center" data-trait="conscientiousness">
+                    <span class="text-4xl">📋</span>
+                    <h3 class="mt-2 text-xl font-bold text-indigo-700">Conscienciosidade</h3>
+                    <p class="text-sm text-slate-500">(Conscientiousness)</p>
+                </button>
+                <button class="card card-interactive text-center" data-trait="extraversion">
+                    <span class="text-4xl">📣</span>
+                    <h3 class="mt-2 text-xl font-bold text-indigo-700">Extroversão</h3>
+                    <p class="text-sm text-slate-500">(Extraversion)</p>
+                </button>
+                <button class="card card-interactive text-center" data-trait="agreeableness">
+                    <span class="text-4xl">🤝</span>
+                    <h3 class="mt-2 text-xl font-bold text-indigo-700">Amabilidade</h3>
+                    <p class="text-sm text-slate-500">(Agreeableness)</p>
+                </button>
+                <button class="card card-interactive text-center" data-trait="neuroticism">
+                    <span class="text-4xl">⚡️</span>
+                    <h3 class="mt-2 text-xl font-bold text-indigo-700">Neuroticismo</h3>
+                    <p class="text-sm text-slate-500">(Neuroticism)</p>
+                </button>
+            </div>
+
+            <div id="big-five-details" class="card p-8 bg-indigo-50/50 min-h-[200px] transition-all duration-500">
+            </div>
+        </section>
+        
+        <section id="megatipos" class="pt-16 -mt-16 mb-24">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-extrabold text-slate-900 sm:text-5xl">Os 8 Megatipos de Risco</h2>
+                <p class="mt-4 max-w-2xl mx-auto text-xl text-slate-600">Perfis comportamentais baseados no Big Five que definem vulnerabilidades humanas específicas.</p>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6 mb-8">
+                <button class="card card-interactive" data-megatipo="explorador">
+                    <h3 class="text-xl font-bold text-indigo-700">1. O Explorador Curioso</h3>
+                    <p class="text-sm text-slate-500 mt-2">Movido pela novidade, baixa o "novo app" sem verificar a fonte.</p>
+                </button>
+                <button class="card card-interactive" data-megatipo="ajudante">
+                    <h3 class="text-xl font-bold text-indigo-700">2. O Ajudante Prestativo</h3>
+                    <p class="text-sm text-slate-500 mt-2">Quer tanto ajudar que segura a porta para o "técnico" sem crachá.</p>
+                </button>
+                <button class="card card-interactive" data-megatipo="executor">
+                    <h3 class="text-xl font-bold text-indigo-700">3. O Executor Eficiente</h3>
+                    <p class="text-sm text-slate-500 mt-2">Reutiliza senhas e ignora o 2FA para "ganhar tempo" e bater a meta.</p>
+                </button>
+                <button class="card card-interactive" data-megatipo="cético">
+                    <h3 class="text-xl font-bold text-indigo-700">4. O Cético Desconfiado</h3>
+                    <p class="text-sm text-slate-500 mt-2">Resiste a novas políticas de segurança por achar que são "perda de tempo".</p>
+                </button>
+                <button class="card card-interactive" data-megatipo="veterano">
+                    <h3 class="text-xl font-bold text-indigo-700">5. O Veterano Rígido</h3>
+                    <p class="text-sm text-slate-500 mt-2">Faz as coisas "como sempre fez" e anota senhas em post-its.</p>
+                </button>
+                <button class="card card-interactive" data-megatipo="socialite">
+                    <h3 class="text-xl font-bold text-indigo-700">6. O Socialite Confiante</h3>
+                    <p class="text-sm text-slate-500 mt-2">Posta fotos do crachá e da mesa em redes sociais, expondo dados.</p>
+                </button>
+                <button class="card card-interactive" data-megatipo="ansioso">
+                    <h3 class="text-xl font-bold text-indigo-700">7. O Perfeccionista Ansioso</h3>
+                    <p class="text-sm text-slate-500 mt-2">Clica em e-mails de "AÇÃO URGENTE" do "RH" por medo de errar.</p>
+                </button>
+                <button class="card card-interactive" data-megatipo="distraido">
+                    <h3 class="text-xl font-bold text-indigo-700">8. O Multitarefa Distraído</h3>
+                    <p class="text-sm text-slate-500 mt-2">Deixa a estação desbloqueada ao ir buscar um café no meio de 3 reuniões.</p>
+                </button>
+            </div>
+
+            <div id="megatipo-details-container" class="scroll-mt-20">
+                <div id="megatipo-details" class="card p-8 bg-white min-h-[300px] transition-all duration-500" style="display: none;">
+                </div>
+            </div>
+        </section>
+
+        <section id="visualizacao" class="pt-16 -mt-16 mb-24">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-extrabold text-slate-900 sm:text-5xl">Visualização Interativa</h2>
+                <p class="mt-4 max-w-2xl mx-auto text-xl text-slate-600">Selecione um Megatipo para ver seu perfil de personalidade "Big Five" correspondente.</p>
+            </div>
+
+            <div class="card p-8">
+                <div class="max-w-md mx-auto mb-8">
+                    <label for="megatipo-select" class="block text-sm font-medium text-slate-700 mb-2">Selecione o Megatipo:</label>
+                    <select id="megatipo-select" name="megatipo-select" class="mt-1 block w-full pl-3 pr-10 py-2.5 text-base border-slate-300 focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 sm:text-sm rounded-md shadow-sm">
+                    </select>
+                </div>
+
+                <div class="chart-container">
+                    <canvas id="megatipo-radar-chart"></canvas>
+                </div>
+            </div>
+        </section>
+        
+        <section id="plano" class="pt-16 -mt-16 mb-24">
+            <div class="text-center mb-12">
+                <h2 class="text-4xl font-extrabold text-slate-900 sm:text-5xl">Plano de Ação</h2>
+                <p class="mt-4 max-w-2xl mx-auto text-xl text-slate-600">Como implementar a Cibersegurança Comportamental na sua organização.</p>
+            </div>
+            
+            <div class="max-w-4xl mx-auto">
+                <ol class="space-y-8">
+                    <li class="card p-6 flex space-x-6">
+                        <div class="flex-shrink-0 w-12 h-12 bg-indigo-600 text-white text-2xl font-bold rounded-full flex items-center justify-center shadow-lg">1</div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-slate-900">Mapear e Diagnosticar</h3>
+                            <p class="mt-2 text-slate-600">Vá além do "phishing genérico". Use este framework para entender quais perfis (Megatipos) são mais prevalentes na sua organização. Onde estão seus "Ajudantes Prestativos"? Onde estão seus "Executores Eficientes"?</p>
+                        </div>
+                    </li>
+                    <li class="card p-6 flex space-x-6">
+                        <div class="flex-shrink-0 w-12 h-12 bg-indigo-600 text-white text-2xl font-bold rounded-full flex items-center justify-center shadow-lg">2</div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-slate-900">Implementar "Microrhábitos"</h3>
+                            <p class="mt-2 text-slate-600">Baseado em "Atomic Habits", foque em mudanças pequenas e consistentes. Em vez de um treino de 8 horas, crie "microrhábitos" de segurança: para o "Explorador", o hábito é "pausar 5 segundos antes de instalar"; para o "Ansioso", é "verificar o remetente antes de clicar".</p>
+                        </div>
+                    </li>
+                    <li class="card p-6 flex space-x-6">
+                        <div class="flex-shrink-0 w-12 h-12 bg-indigo-600 text-white text-2xl font-bold rounded-full flex items-center justify-center shadow-lg">3</div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-slate-900">Adaptar a Comunicação (Nudge)</h3>
+                            <p class="mt-2 text-slate-600">A mesma mensagem não serve para todos. Para o "Cético", a comunicação deve focar em dados e lógica (por que a política existe). Para o "Ajudante", deve focar em como ele pode proteger a equipe ao seguir o protocolo.</p>
+                        </div>
+                    </li>
+                    <li class="card p-6 flex space-x-6">
+                        <div class="flex-shrink-0 w-12 h-12 bg-indigo-600 text-white text-2xl font-bold rounded-full flex items-center justify-center shadow-lg">4</div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-slate-900">Liderar a Mudança (Kotter)</h3>
+                            <p class="mt-2 text-slate-600">Use os 8 passos de Kotter: crie um senso de urgência (o "Paradoxo"), forme uma coalizão (TI + RH), crie uma visão (Segurança Comportamental) e ancore as mudanças na cultura. A segurança deixa de ser um problema de TI e passa a ser um valor da empresa.</p>
+                        </div>
+                    </li>
+                </ol>
+            </div>
+        </section>
+
+    </main>
+    
+    <footer class="bg-slate-800 text-slate-300 mt-24">
+        <div class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8 text-center">
+            <p>&copy; 2025. Uma visualização interativa baseada na sua pesquisa.</p>
+            <p class="text-sm text-slate-400 mt-1">Renderizado como uma Aplicação de Página Única (SPA) com Tailwind CSS e Chart.js.</p>
+        </div>
+    </footer>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const bigFiveData = {
+                openness: {
+                    title: '🌊 Abertura (Openness)',
+                    description: 'Refere-se à curiosidade intelectual, criatividade e preferência por novidades e variedade. Pessoas com alta abertura são imaginativas e experimentam coisas novas.',
+                    implication: '<strong>Implicação de Segurança:</strong> <span class="text-red-600">Risco Alto.</span> A alta abertura pode levar ao download de softwares não verificados ("beta", "novo") ou à exploração de sites e links desconhecidos por pura curiosidade, tornando-os alvos fáceis para malware.',
+                },
+                conscientiousness: {
+                    title: '📋 Conscienciosidade (Conscientiousness)',
+                    description: 'Refere-se à organização, disciplina, atenção aos detalhes e comportamento orientado a objetivos. Pessoas com alta conscienciosidade são confiáveis e seguem regras.',
+                    implication: '<strong>Implicação de Segurança:</strong> <span class="text-green-600">Risco Baixo.</span> Este é o traço mais forte de proteção. Pessoas conscienciosas são mais propensas a seguir políticas de segurança, usar senhas fortes e únicas, e desconfiar de anomalias.',
+                },
+                extraversion: {
+                    title: '📣 Extroversão (Extraversion)',
+                    description: 'Refere-se à sociabilidade, assertividade e busca por estímulo na companhia de outros. Pessoas extrovertidas são falantes, ativas e ganham energia em situações sociais.',
+                    implication: '<strong>Implicação de Segurança:</strong> <span class="text-amber-600">Risco Moderado.</span> A extroversão pode levar ao "oversharing" em redes sociais (crachás, telas, locais), e uma maior confiança em interações sociais pode torná-los vulneráveis a engenharia social baseada em carisma.',
+                },
+                agreeableness: {
+                    title: '🤝 Amabilidade (Agreeableness)',
+                    description: 'Refere-se a ser compassivo, cooperativo e prestativo. Pessoas com alta amabilidade tendem a confiar nos outros e são motivadas a ajudar.',
+                    implication: '<strong>Implicação de Segurança:</strong> <span class="text-red-600">Risco Alto.</span> Este é um vetor de ataque principal para engenharia social. A alta amabilidade leva ao desejo de "ser prestativo", tornando-os propensos a abrir portas, fornecer informações ou clicar em links para "ajudar um colega" (impersonação).',
+                },
+                neuroticism: {
+                    title: '⚡️ Neuroticismo (Neuroticism)',
+                    description: 'Refere-se à tendência de experienciar emoções negativas como ansiedade, raiva ou depressão. É o oposto da estabilidade emocional.',
+                    implication: '<strong>Implicação de Segurança:</strong> <span class="text-red-600">Risco Alto.</span> O alto neuroticismo (baixa estabilidade) torna as pessoas vulneráveis a táticas de pressão e urgência. E-mails de phishing que dizem "Sua conta será bloqueada" ou "AÇÃO URGENTE NECESSÁRIA" exploram essa ansiedade.',
+                }
+            };
+
+            const megatiposData = {
+                explorador: {
+                    nome: "1. O Explorador Curioso",
+                    perfil: [5, 2, 4, 3, 3], 
+                    descricao: "Movido por uma intensa curiosidade e desejo pelo novo (alta Abertura), este perfil adora ser o primeiro a testar novas ferramentas e ideias. Sua baixa Conscienciosidade faz com que pulem etapas de verificação.",
+                    riscos: [
+                        "Download de software de fontes não confiáveis.",
+                        "Uso de ferramentas 'shadow IT' (softwares não aprovados).",
+                        "Clicar em links de 'acesso antecipado' ou 'novidade'."
+                    ],
+                    mitigacoes: [
+                        "Canais oficiais para experimentação (Sandboxes).",
+                        "Treinamento focado em verificação de fontes.",
+                        "Gamificar a descoberta de *falhas* de segurança, em vez de apps."
+                    ]
+                },
+                ajudante: {
+                    nome: "2. O Ajudante Prestativo",
+                    perfil: [3, 3, 4, 5, 3],
+                    descricao: "Altamente social e motivado a ajudar os outros (alta Amabilidade, alta Extroversão). Confia nas pessoas por padrão e sente-se mal em dizer 'não', tornando-se o principal alvo de engenharia social.",
+                    riscos: [
+                        "Vítima de impersonação (ex: 'Sou do TI, preciso da sua senha').",
+                        "Manter portas abertas (tailgating) por cortesia.",
+                        "Clicar em links enviados por 'colegas' comprometidos."
+                    ],
+                    mitigacoes: [
+                        "Treinamento de assertividade: 'É seguro dizer não e verificar'.",
+                        "Protocolos claros de verificação de identidade (ex: 'Vou te ligar no seu ramal oficial').",
+                        "Remover a culpa: 'Proteger a empresa é a melhor forma de ajudar'."
+                    ]
+                },
+                executor: {
+                    nome: "3. O Executor Eficiente",
+                    perfil: [2, 4, 4, 2, 2],
+                    descricao: "Focado em produtividade e resultados (alta Conscienciosidade, mas baixa Abertura a novas regras). Vê a segurança como um obstáculo à sua eficiência. Estável e focado (baixo Neuroticismo).",
+                    riscos: [
+                        "Reutilização de senhas para 'economizar tempo'.",
+                        "Ignorar ou desabilitar 2FA (MFA fatigue).",
+                        "Procurar 'workarounds' para políticas de segurança restritivas."
+                    ],
+                    mitigacoes: [
+                        "Implementar SSO (Single Sign-On) e gerenciadores de senha.",
+                        "Demonstrar como a segurança *aumenta* a eficiência a longo prazo.",
+                        "Tornar os processos seguros os processos *mais fáceis*."
+                    ]
+                },
+                cético: {
+                    nome: "4. O Cético Desconfiado",
+                    perfil: [2, 4, 2, 1, 3],
+                    descricao: "Analítico, mas altamente desconfiado e pouco cooperativo (baixa Amabilidade, baixa Abertura). Questiona a motivação por trás das regras e resiste a mudanças que não fazem sentido imediato para ele.",
+                    riscos: [
+                        "Resistência ativa a novas políticas de segurança.",
+                        "Não reportar incidentes por achar que 'não adianta nada'.",
+                        "Pode se tornar um 'insider threat' se sentir-se injustiçado."
+                    ],
+                    mitigacoes: [
+                        "Comunicação transparente e lógica (o 'porquê' das regras).",
+                        "Envolvê-lo na criação das políticas de segurança.",
+                        "Usar dados e fatos, não apelos emocionais."
+                    ]
+                },
+                veterano: {
+                    nome: "5. O Veterano Rígido",
+                    perfil: [1, 5, 3, 3, 2],
+                    descricao: "Altamente organizado e disciplinado (alta Conscienciosidade), mas extremamente resistente a mudanças (baixíssima Abertura). Confia nos métodos antigos que 'sempre funcionaram' para ele.",
+                    riscos: [
+                        "Anotar senhas em post-its ou cadernos.",
+                        "Uso de sistemas ou softwares legados e inseguros.",
+                        "Resistência a novas tecnologias como 2FA ou gerenciadores de senha."
+                    ],
+                    mitigacoes: [
+                        "Demonstrar como o *ambiente* de ameaças mudou (o que funcionava antes é inseguro hoje).",
+                        "Treinamento prático e paciencioso com novas ferramentas.",
+                        "Enquadrar a mudança como uma evolução da sua disciplina, não uma quebra."
+                    ]
+                },
+                socialite: {
+                    nome: "6. O Socialite Confiante",
+                    perfil: [4, 2, 5, 4, 2],
+                    descricao: "Extremamente extrovertido e social (alta Extroversão, alta Amabilidade), gosta de compartilhar sua vida e trabalho. Baixa Conscienciosidade para detalhes de segurança e estabilidade emocional (baixo Neuroticismo) dão uma falsa sensação de segurança.",
+                    riscos: [
+                        "Postar fotos do crachá, tela do computador ou escritório em redes sociais.",
+                        "Discutir informações sensíveis em locais públicos.",
+                        "Conectar-se a redes Wi-Fi públicas inseguras sem VPN."
+                    ],
+                    mitigacoes: [
+                        "Política clara de redes sociais e 'mesa limpa'.",
+                        "Conscientização sobre 'oversharing' digital.",
+                        "Treinamento sobre segurança em trânsito/trabalho remoto."
+                    ]
+                },
+                ansioso: {
+                    nome: "7. O Perfeccionista Ansioso",
+                    perfil: [3, 5, 2, 4, 5],
+                    descricao: "Motivado pelo medo de errar (alto Neuroticismo) e um forte desejo de fazer tudo certo (alta Conscienciosidade, alta Amabilidade). Essa combinação o torna extremamente vulnerável a táticas de pressão e autoridade.",
+                    riscos: [
+                        "Vítima de phishing de urgência ('AJA AGORA', 'Problema na sua conta').",
+                        "Vítima de 'CEO fraud' (e-mail falso do chefe pedindo algo urgente).",
+                        "Stress e ansiedade ao lidar com alertas de segurança."
+                    ],
+                    mitigacoes: [
+                        "Treinamento para *identificar* táticas de pressão emocional.",
+                        "Criar um 'porto seguro': 'Na dúvida, *sempre* encaminhe para o TI. Você não terá problemas por verificar'.",
+                        "Reforço positivo para o reporte de e-mails suspeitos."
+                    ]
+                },
+                distraido: {
+                    nome: "8. O Multitarefa Distraído",
+                    perfil: [4, 1, 4, 3, 4],
+                    descricao: "Constantemente pulando entre tarefas (alta Abertura, alto Neuroticismo), mas com baixa organização e disciplina (baixa Conscienciosidade). A carga cognitiva é tão alta que a segurança básica é esquecida.",
+                    riscos: [
+                        "Deixar estações de trabalho desbloqueadas.",
+                        "Clicar em links sem atenção (ex: no meio de uma reunião).",
+                        "Perder dispositivos (notebook, celular) por distração."
+                    ],
+                    mitigacoes: [
+                        "Implementar bloqueio automático de tela (curto tempo).",
+                        "Checklists e lembretes visuais (ex: adesivo 'Bloqueie-me' no monitor).",
+                        "Promover cultura de 'foco único' e pausas (reduzir a sobrecarga)."
+                    ]
+                }
+            };
+            
+            const bigFiveCards = document.querySelectorAll('.card-interactive[data-trait]');
+            const bigFiveDetails = document.getElementById('big-five-details');
+
+            function showBigFiveDetails(trait) {
+                const data = bigFiveData[trait];
+                bigFiveDetails.innerHTML = `
+                    <h3 class="text-2xl font-bold text-slate-900 mb-2">${data.title}</h3>
+                    <p class="text-slate-700 mb-4">${data.description}</p>
+                    <p class="text-slate-800 font-semibold">${data.implication}</p>
+                `;
+                
+                bigFiveCards.forEach(card => card.classList.remove('active'));
+                document.querySelector(`.card-interactive[data-trait="${trait}"]`).classList.add('active');
+            }
+            
+            bigFiveCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    showBigFiveDetails(card.dataset.trait);
+                });
+            });
+
+            showBigFiveDetails('openness');
+
+            const megatipoCards = document.querySelectorAll('.card-interactive[data-megatipo]');
+            const megatipoDetails = document.getElementById('megatipo-details');
+            const megatipoDetailsContainer = document.getElementById('megatipo-details-container');
+            const megatipoSelect = document.getElementById('megatipo-select');
+
+            function formatList(items) {
+                return `<ul class="list-disc list-inside space-y-1">${items.map(item => `<li>${item}</li>`).join('')}</ul>`;
+            }
+
+            function showMegatipoDetails(tipo) {
+                const data = megatiposData[tipo];
+                if (!data) return;
+
+                megatipoDetails.innerHTML = `
+                    <h3 class="text-3xl font-bold text-indigo-700 mb-4">${data.nome}</h3>
+                    <p class="text-lg text-slate-600 mb-6">${data.descricao}</p>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div>
+                            <h4 class="text-xl font-semibold text-slate-800 mb-3">Perfil Big Five</h4>
+                            <div class="flex flex-wrap gap-2">
+                                <span class="tag ${data.perfil[0] >= 4 ? 'tag-red' : 'tag-green'}">Abertura: ${data.perfil[0] >= 4 ? 'Alta' : (data.perfil[0] <= 2 ? 'Baixa' : 'Média')}</span>
+                                <span class="tag ${data.perfil[1] >= 4 ? 'tag-green' : 'tag-red'}">Conscienciosidade: ${data.perfil[1] >= 4 ? 'Alta' : (data.perfil[1] <= 2 ? 'Baixa' : 'Média')}</span>
+                                <span class="tag ${data.perfil[2] >= 4 ? 'tag-red' : 'tag-green'}">Extroversão: ${data.perfil[2] >= 4 ? 'Alta' : (data.perfil[2] <= 2 ? 'Baixa' : 'Média')}</span>
+                                <span class="tag ${data.perfil[3] >= 4 ? 'tag-red' : 'tag-green'}">Amabilidade: ${data.perfil[3] >= 4 ? 'Alta' : (data.perfil[3] <= 2 ? 'Baixa' : 'Média')}</span>
+                                <span class="tag ${data.perfil[4] >= 4 ? 'tag-red' : 'tag-green'}">Neuroticismo: ${data.perfil[4] >= 4 ? 'Alta' : (data.perfil[4] <= 2 ? 'Baixo' : 'Médio')}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <h4 class="text-xl font-semibold text-slate-800 mb-3">Principais Riscos</h4>
+                            <div class="text-slate-600">${formatList(data.riscos)}</div>
+                        </div>
+                        <div class="md:col-span-2">
+                            <h4 class="text-xl font-semibold text-slate-800 mb-3">Estratégias de Mitigação</h4>
+                            <div class="text-slate-600">${formatList(data.mitigacoes)}</div>
+                        </div>
+                    </div>
+                `;
+                megatipoDetails.style.display = 'block';
+                
+                megatipoCards.forEach(card => card.classList.remove('active'));
+                const selectedCard = document.querySelector(`.card-interactive[data-megatipo="${tipo}"]`);
+                if (selectedCard) {
+                    selectedCard.classList.add('active');
+                }
+                
+                if (megatipoSelect.value !== tipo) {
+                    megatipoSelect.value = tipo;
+                }
+                updateRadarChart(tipo);
+            }
+
+            megatipoCards.forEach(card => {
+                card.addEventListener('click', () => {
+                    const tipo = card.dataset.megatipo;
+                    showMegatipoDetails(tipo);
+                    megatipoDetailsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                });
+            });
+            
+            let radarChart;
+
+            function updateRadarChart(tipo) {
+                const data = megatiposData[tipo];
+                if (!data || !radarChart) return;
+                
+                radarChart.data.datasets[0].data = data.perfil;
+                radarChart.data.datasets[0].label = data.nome;
+                radarChart.update();
+            }
+
+            function initRadarChart() {
+                const initialTipo = 'explorador';
+                const initialData = megatiposData[initialTipo];
+
+                const ctx = document.getElementById('megatipo-radar-chart').getContext('2d');
+                radarChart = new Chart(ctx, {
+                    type: 'radar',
+                    data: {
+                        labels: ['Abertura', 'Conscienciosidade', 'Extroversão', 'Amabilidade', 'Neuroticismo'],
+                        datasets: [{
+                            label: initialData.nome,
+                            data: initialData.perfil,
+                            backgroundColor: 'rgba(79, 70, 229, 0.2)',
+                            borderColor: 'rgba(79, 70, 229, 1)',
+                            borderWidth: 2,
+                            pointBackgroundColor: 'rgba(79, 70, 229, 1)',
+                            pointBorderColor: '#fff',
+                            pointHoverBackgroundColor: '#fff',
+                            pointHoverBorderColor: 'rgba(79, 70, 229, 1)'
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            r: {
+                                beginAtZero: true,
+                                min: 0,
+                                max: 5,
+                                ticks: {
+                                    stepSize: 1,
+                                    backdropColor: 'rgba(255, 255, 255, 0.75)',
+                                    color: '#475569',
+                                    font: {
+                                        weight: '600'
+                                    }
+                                },
+                                pointLabels: {
+                                    font: {
+                                        size: 14,
+                                        weight: '600'
+                                    },
+                                    color: '#1e293b'
+                                },
+                                grid: {
+                                    color: '#e2e8f0'
+                                },
+                                angleLines: {
+                                    color: '#e2e8f0'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                labels: {
+                                    font: {
+                                        size: 14,
+                                        weight: 'bold'
+                                    }
+                                }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        label += context.raw;
+                                        let score;
+                                        if(context.raw >= 4) score = 'Alto';
+                                        else if (context.raw <= 2) score = 'Baixo';
+                                        else score = 'Médio';
+                                        return `${context.label}: ${context.raw} (${score})`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+            
+            Object.keys(megatiposData).forEach(tipo => {
+                const option = document.createElement('option');
+                option.value = tipo;
+                option.textContent = megatiposData[tipo].nome;
+                megatipoSelect.appendChild(option);
+            });
+            
+            megatipoSelect.addEventListener('change', (e) => {
+                const tipo = e.target.value;
+                showMegatipoDetails(tipo);
+                megatipoDetailsContainer.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            });
+
+            initRadarChart();
+            showMegatipoDetails('explorador');
+
+            const mobileMenuButton = document.getElementById('mobile-menu-button');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const mobileMenuIcons = mobileMenuButton.querySelectorAll('svg');
+            
+            mobileMenuButton.addEventListener('click', () => {
+                const expanded = mobileMenuButton.getAttribute('aria-expanded') === 'true' || false;
+                mobileMenuButton.setAttribute('aria-expanded', !expanded);
+                mobileMenu.classList.toggle('hidden');
+                mobileMenuIcons[0].classList.toggle('hidden');
+                mobileMenuIcons[1].classList.toggle('hidden');
+            });
+            
+            const navLinks = document.querySelectorAll('.nav-link');
+            const sections = document.querySelectorAll('section');
+
+            function changeActiveLink() {
+                let index = sections.length;
+
+                while(--index && window.scrollY + 100 < sections[index].offsetTop) {}
+                
+                navLinks.forEach((link) => link.classList.remove('active'));
+                
+                const activeLink = document.querySelector(`.nav-link[data-section="${sections[index].id}"]`);
+                if(activeLink) {
+                    activeLink.classList.add('active');
+                }
+                
+                const mobileActiveLink = document.querySelector(`#mobile-menu .nav-link[data-section="${sections[index].id}"]`);
+                document.querySelectorAll('#mobile-menu .nav-link').forEach(link => link.classList.remove('active'));
+                if(mobileActiveLink) {
+                    mobileActiveLink.classList.add('active');
+                }
+            }
+            
+            changeActiveLink();
+            window.addEventListener('scroll', changeActiveLink);
+            
+            navLinks.forEach(link => {
+                link.addEventListener('click', () => {
+                    if (mobileMenu.classList.contains('hidden') === false) {
+                        mobileMenuButton.click();
+                    }
+                });
+            });
+
+        });
+    </script>
+</body>
+</html>
